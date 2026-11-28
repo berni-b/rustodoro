@@ -1,3 +1,5 @@
+//! Desktop notification via `notify-send` when a phase ends.
+
 use std::process::Command;
 use std::process::Stdio;
 

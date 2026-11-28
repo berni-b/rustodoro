@@ -1,3 +1,5 @@
+//! i3bar protocol header, status blocks, and click lines.
+
 use std::io::{self, Write};
 
 use serde::Deserialize;
@@ -6,16 +8,22 @@ use serde::Serialize;
 /// One i3bar status block.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Block {
+    /// Text shown in the bar, `mm:ss` plus a phase label.
     pub full_text: String,
+    /// Block name sent back on click events.
     pub name: String,
+    /// `#rrggbb` foreground color.
     pub color: String,
+    /// Asks i3bar to highlight the block.
     pub urgent: bool,
 }
 
 /// A click event read from i3bar's stdin.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct ClickEvent {
+    /// Block name from i3bar. Absent when i3bar omits it.
     pub name: Option<String>,
+    /// i3bar button number. `1` is left click and `3` is right click.
     pub button: u8,
 }
 

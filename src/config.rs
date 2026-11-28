@@ -1,15 +1,25 @@
+//! Compiled-in durations and colors.
+
 use std::time::Duration;
 
 /// Durations and bar colors. Values are compiled-in defaults.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
+    /// Length of a work session.
     pub work: Duration,
+    /// Length of a short break.
     pub short_break: Duration,
+    /// Length of a long break.
     pub long_break: Duration,
+    /// Finished work sessions that precede a long break.
     pub sessions_per_long_break: u32,
+    /// `#rrggbb` color for a work session.
     pub color_work: String,
+    /// `#rrggbb` color for a short break.
     pub color_short_break: String,
+    /// `#rrggbb` color for a long break.
     pub color_long_break: String,
+    /// `#rrggbb` color while idle.
     pub color_idle: String,
 }
 

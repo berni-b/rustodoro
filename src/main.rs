@@ -1,3 +1,9 @@
+//! Status loop for i3bar.
+//!
+//! Renders one block, then waits until the next second or a click.
+
+#![warn(missing_docs)]
+
 mod config;
 mod notify;
 mod protocol;
@@ -23,6 +29,8 @@ fn main() -> io::Result<()> {
     out.flush()?;
 
     let mut first = true;
+    // Paint and flush before waiting: stdout is block-buffered off a terminal.
+    // Later lines of this never-closed JSON array get a leading comma.
     loop {
         let now = Instant::now();
         if let Some(transition) = timer.poll(now) {
@@ -35,6 +43,7 @@ fn main() -> io::Result<()> {
         match rx.recv_timeout(until_next_second()) {
             Ok(click) => apply_clicks(&mut timer, click, &rx),
             Err(RecvTimeoutError::Timeout) => {}
+            // i3bar closed stdin, so there is nothing left to update.
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }
@@ -74,6 +83,7 @@ fn until_next_second() -> Duration {
         .duration_since(UNIX_EPOCH)
         .map(|elapsed| elapsed.subsec_nanos())
         .unwrap_or(0);
+    // A zero timeout on an exact second boundary would busy-loop.
     if nanos == 0 {
         Duration::from_secs(1)
     } else {

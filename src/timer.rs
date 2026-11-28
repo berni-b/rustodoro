@@ -1,3 +1,5 @@
+//! Deadline-based Pomodoro phase machine.
+
 use std::time::Duration;
 use std::time::Instant;
 
@@ -6,15 +8,21 @@ use crate::protocol::Block;
 
 const BLOCK_NAME: &str = "pomodoro";
 
+/// Pomodoro phase shown in the bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
+    /// Nothing has started. The block shows the upcoming work interval.
     Idle,
+    /// A work session, running, paused, or waiting to start.
     Work,
+    /// A short break.
     ShortBreak,
+    /// A long break after enough finished work sessions.
     LongBreak,
 }
 
 impl Phase {
+    /// Short label included in the block text.
     pub fn label(self) -> &'static str {
         match self {
             Phase::Idle => "idle",
@@ -28,7 +36,9 @@ impl Phase {
 /// A phase change caused by the deadline elapsing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Transition {
+    /// Phase that just finished.
     pub from: Phase,
+    /// Phase now waiting to be started.
     pub to: Phase,
 }
 
@@ -46,6 +56,7 @@ pub struct Timer {
 }
 
 impl Timer {
+    /// Creates a timer that starts idle, using `config` for durations and colors.
     pub fn new(config: Config) -> Self {
         Self {
             config,
@@ -57,6 +68,10 @@ impl Timer {
         }
     }
 
+    /// Handles one i3bar click at `now`.
+    ///
+    /// Button 1 starts, pauses, or resumes. Button 3 skips to the next phase.
+    /// Any other button is ignored.
     pub fn on_click(&mut self, button: u8, now: Instant) {
         match button {
             1 => self.primary_click(now),
@@ -79,6 +94,10 @@ impl Timer {
         })
     }
 
+    /// Time left in the current phase at `now`.
+    ///
+    /// Callers pass `now` so tests can use a synthetic clock. While the timer
+    /// is running, this is `deadline - now` rather than a decrementing counter.
     pub fn remaining(&self, now: Instant) -> Duration {
         if let Some(deadline) = self.deadline {
             return deadline.saturating_duration_since(now);
@@ -89,6 +108,9 @@ impl Timer {
         self.duration_of(self.phase)
     }
 
+    /// Status block for `now`.
+    ///
+    /// The block is urgent while idle or while a finished phase is waiting.
     pub fn block(&self, now: Instant) -> Block {
         let phase = self.phase;
         Block {
@@ -135,6 +157,8 @@ impl Timer {
     }
 
     fn advance(&mut self) {
+        // The work count resets when a long break ends. The new phase waits
+        // for a left click instead of starting itself.
         self.deadline = None;
         self.paused_remaining = None;
         self.phase = match self.phase {
@@ -158,6 +182,7 @@ impl Timer {
 
     fn duration_of(&self, phase: Phase) -> Duration {
         match phase {
+            // Idle shows the upcoming work length.
             Phase::Idle | Phase::Work => self.config.work,
             Phase::ShortBreak => self.config.short_break,
             Phase::LongBreak => self.config.long_break,
@@ -175,6 +200,7 @@ impl Timer {
 }
 
 fn format_remaining(duration: Duration) -> String {
+    // Round up so a partial second still shows the current second.
     let secs = duration.as_millis().div_ceil(1000);
     let mins = secs / 60;
     let secs = secs % 60;
